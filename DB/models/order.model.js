@@ -39,6 +39,8 @@ let orderSchema = new Schema(
     },
     totalPrice: Number,
     orderId: Number,
+    // Set on card orders only. Unique, so one payment cannot make two orders.
+    stripeSessionId: { type: String, unique: true, sparse: true },
   },
   {
     timestamps: true,

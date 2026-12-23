@@ -11,6 +11,9 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const nanoid = customAlphabet("123456789", 10);
 
+// Stripe counts money in whole piasters (1 EGP = 100).
+let toPiasters = (amount) => Math.round(amount * 100);
+
 // Returns why a cart cannot become an order, or nothing when it can.
 let findCartProblem = async (cart) => {
   if (!cart.cartItems.length) return "cart is empty";
@@ -88,7 +91,7 @@ let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
       {
         price_data: {
           currency: "egp",
-          unit_amount: cart.tPAD * 100,
+          unit_amount: toPiasters(cart.tPAD),
           product_data: {
             name: req.user.name,
           },
@@ -122,11 +125,22 @@ let onlineOrder = handelAsyncError(async (req, res, next) => {
   // Handle the event
   if (event.type == "checkout.session.completed") {
     const checkoutSessionCompleted = event.data.object;
+    // Stripe can send the same event again. Answer it without a second order.
+    let stripeSessionId = checkoutSessionCompleted.id;
+    if (await orderModel.exists({ stripeSessionId }))
+      return res.json({ message: "success" });
     // get cart with id
     let cart = await cartModel.findById(
       checkoutSessionCompleted.client_reference_id
     );
     if (!cart) return next(new AppError("cart not found", 404));
+    // The order must match what was actually paid.
+    if (checkoutSessionCompleted.amount_total !== toPiasters(cart.tPAD)) {
+      console.error(
+        `Stripe session ${stripeSessionId}: paid amount differs from the cart. Refund or review it.`
+      );
+      return next(new AppError("paid amount does not match the cart", 409));
+    }
     let user = await userModel.findOne({
       email: checkoutSessionCompleted.customer_email,
     });
@@ -140,6 +154,7 @@ let onlineOrder = handelAsyncError(async (req, res, next) => {
       paymentMethod: "card",
       isPaid: true,
       orderId: nanoid(8),
+      stripeSessionId,
     });
     await order.save();
     //  update product
