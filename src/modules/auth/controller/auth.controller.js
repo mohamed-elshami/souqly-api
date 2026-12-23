@@ -5,7 +5,10 @@ import handelAsyncError from "../../../utils/middleware/handelAsyncError.js";
 import AppError from "../../../utils/services/appError.js";
 import { resetPass, sendEmail } from "../../../email/email.js";
 import { nanoid } from "nanoid";
-import { uploadOne } from "../../../utils/cloudinary/fileUploader.js";
+import {
+  destroyOne,
+  uploadOne,
+} from "../../../utils/cloudinary/fileUploader.js";
 
 // sign in
 let signIn = handelAsyncError(async (req, res, next) => {
@@ -53,8 +56,24 @@ let signUp = handelAsyncError(async (req, res, next) => {
     { id: newUser._id, email: newUser.email },
     process.env.SECRETE_KEY
   );
-  sendEmail(newUser.email, token);
+  // Save first, so nobody gets a link for an account that does not exist.
   await newUser.save();
+  // A mail outage must not crash the server.
+  try {
+    await sendEmail(newUser.email, token);
+  } catch (err) {
+    console.error("Confirmation email failed:", err.message);
+    // Undo the sign-up, or this email could never register or sign in.
+    await userModel.findByIdAndDelete(newUser._id);
+    if (newUser.image?.public_id)
+      await destroyOne(newUser.image.public_id).catch(() => {});
+    return next(
+      new AppError(
+        "could not send the confirmation email, please try again",
+        503
+      )
+    );
+  }
   res.json({ message: "success" }).status(201);
 });
 
@@ -81,8 +100,17 @@ let forgotPassword = handelAsyncError(async (req, res, next) => {
   if (!exist)
     return next(new AppError("User is Not Exist please sign up", 404));
   let code = nanoid(6);
-  resetPass(email, code);
+  // Store the code first, so it works as soon as the email arrives.
   await userModel.findByIdAndUpdate(exist._id, { resetCode: code });
+  // A mail outage must not crash the server.
+  try {
+    await resetPass(email, code);
+  } catch (err) {
+    console.error("Reset email failed:", err.message);
+    return next(
+      new AppError("could not send the reset email, please try again", 503)
+    );
+  }
   res.json({ message: "success" });
 });
 
