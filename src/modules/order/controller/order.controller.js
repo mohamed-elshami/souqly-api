@@ -11,11 +11,30 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const nanoid = customAlphabet("123456789", 10);
 
+// Stripe counts money in whole piasters (1 EGP = 100).
+let toPiasters = (amount) => Math.round(amount * 100);
+
+// Returns why a cart cannot become an order, or nothing when it can.
+let findCartProblem = async (cart) => {
+  if (!cart.cartItems.length) return "cart is empty";
+  for (let item of cart.cartItems) {
+    // Never trust a stored quantity: it came from the client.
+    if (!Number.isInteger(item.quantity) || item.quantity < 1)
+      return "cart has an invalid quantity";
+    let product = await productModel.findById(item.product).select("quantity");
+    if (!product) return "a product in your cart no longer exists";
+    if (item.quantity > product.quantity)
+      return "not enough stock for a product in your cart";
+  }
+};
+
 // create cash order
 let createCashOrder = handelAsyncError(async (req, res, next) => {
-  // get cart with id
-  let cart = await cartModel.findById(req.params.id);
+  // Match the owner too, so nobody can order from another user's cart.
+  let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
+  let problem = await findCartProblem(cart);
+  if (problem) return next(new AppError(problem, 400));
   // create order
   let order = new orderModel({
     user: req.user._id,
@@ -56,18 +75,23 @@ let getAllOrders = handelAsyncError(async (req, res, next) => {
 
 // create CheckOut Order
 let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
-  // get cart with id
-  let cart = await cartModel.findById(req.params.id);
+  // Match the owner too, so nobody can pay for another user's cart.
+  let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
+  // Check before payment, so nobody pays for what cannot be ordered.
+  let problem = await findCartProblem(cart);
+  if (problem) return next(new AppError(problem, 400));
   //   create checkOut
   let success_url = `${req.protocol}://${req.get("host")}/allOrder`;
   let cancel_url = `${req.protocol}://${req.get("host")}/cart`;
+  // Stripe metadata only holds text, so send each address part on its own.
+  let { city = "", street = "", phone = "" } = req.body.shippingAddress || {};
   let session = await stripe.checkout.sessions.create({
     line_items: [
       {
         price_data: {
           currency: "egp",
-          unit_amount: cart.tPAD * 100,
+          unit_amount: toPiasters(cart.tPAD),
           product_data: {
             name: req.user.name,
           },
@@ -80,7 +104,7 @@ let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
     cancel_url,
     customer_email: req.user.email,
     client_reference_id: req.params.id,
-    metadata: req.body,
+    metadata: { city, street, phone },
   });
   res.json({ message: "success", session });
 });
@@ -101,23 +125,36 @@ let onlineOrder = handelAsyncError(async (req, res, next) => {
   // Handle the event
   if (event.type == "checkout.session.completed") {
     const checkoutSessionCompleted = event.data.object;
+    // Stripe can send the same event again. Answer it without a second order.
+    let stripeSessionId = checkoutSessionCompleted.id;
+    if (await orderModel.exists({ stripeSessionId }))
+      return res.json({ message: "success" });
     // get cart with id
     let cart = await cartModel.findById(
       checkoutSessionCompleted.client_reference_id
     );
     if (!cart) return next(new AppError("cart not found", 404));
+    // The order must match what was actually paid.
+    if (checkoutSessionCompleted.amount_total !== toPiasters(cart.tPAD)) {
+      console.error(
+        `Stripe session ${stripeSessionId}: paid amount differs from the cart. Refund or review it.`
+      );
+      return next(new AppError("paid amount does not match the cart", 409));
+    }
     let user = await userModel.findOne({
       email: checkoutSessionCompleted.customer_email,
     });
     // create order
+    let { city, street, phone } = checkoutSessionCompleted.metadata;
     let order = new orderModel({
       user: user._id,
       cartItems: cart.cartItems,
-      shippingAddress: checkoutSessionCompleted.metadata.shippingAddress,
+      shippingAddress: { city, street, phone },
       totalPrice: cart.tPAD,
       paymentMethod: "card",
       isPaid: true,
       orderId: nanoid(8),
+      stripeSessionId,
     });
     await order.save();
     //  update product
