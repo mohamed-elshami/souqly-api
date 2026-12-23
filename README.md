@@ -79,6 +79,8 @@ Never commit `.env`.
 
 Stripe sends payment events to `POST /webhook` (outside `/api/v1`).
 
+`GET /health` (also outside `/api/v1`) needs no login. It answers 200 when the database is connected, and 503 when it is not.
+
 List endpoints for products, categories and similar accept `page`, `limit`, `sort`, `fields` and `keyword`.
 
 ## Testing with Bruno
