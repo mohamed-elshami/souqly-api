@@ -5,6 +5,7 @@ import {
   addSchema,
   changePasswordSchema,
   idSchema,
+  updateSchema,
 } from "./controller/user.validation.js";
 import { singleUpload } from "../../utils/multer/multerUpload.js";
 import {
@@ -24,9 +25,24 @@ userRouter
     userController.addUser
   )
 
+// Must stay above "/:id", which would otherwise catch this path.
+userRouter.patch(
+  "/changePassword",
+  protectedRoute,
+  allowTo("admin"),
+  validation(changePasswordSchema),
+  userController.changePassword
+);
+
 userRouter
   .route("/:id")
-  .get(userController.getOneUser)
+  // Admin only: this returns another user's personal data.
+  .get(
+    protectedRoute,
+    allowTo("admin"),
+    validation(idSchema),
+    userController.getOneUser
+  )
   .delete(
     protectedRoute,
     allowTo("admin"),
@@ -36,18 +52,10 @@ userRouter
   .put(
     protectedRoute,
     allowTo("admin"),
-    validation(idSchema),
+    validation(updateSchema),
     userController.updateUser
   )
   .patch(protectedRoute, allowTo("admin"),userController.blockUser);
-
-userRouter.patch(
-  "/changePassword",
-  protectedRoute,
-  allowTo("admin"),
-  validation(changePasswordSchema),
-  userController.changePassword
-);
 
 userRouter.post("/image",protectedRoute,  singleUpload("image"),userController.imageUpload)
 

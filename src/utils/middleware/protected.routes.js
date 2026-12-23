@@ -16,6 +16,9 @@ let protectedRoute = handelAsyncError(async (req, res, next) => {
   // check if user exist
   let user = await userModel.findById(decoded.userId);
   if (!user) return next(new AppError("user is not exist", 404));
+  // A blocked user loses access even with a token issued earlier.
+  if (user.blocked)
+    return next(new AppError("this account is blocked from the owner", 403));
   // check validate Password Time
   if (user.changePasswordAt) {
     let changedPassword = parseInt(user.changePasswordAt.getTime() / 1000);
