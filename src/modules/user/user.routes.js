@@ -26,7 +26,13 @@ userRouter
 
 userRouter
   .route("/:id")
-  .get(userController.getOneUser)
+  // Admin only: this returns another user's personal data.
+  .get(
+    protectedRoute,
+    allowTo("admin"),
+    validation(idSchema),
+    userController.getOneUser
+  )
   .delete(
     protectedRoute,
     allowTo("admin"),
