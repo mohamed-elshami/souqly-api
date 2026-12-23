@@ -13,8 +13,8 @@ const nanoid = customAlphabet("123456789", 10);
 
 // create cash order
 let createCashOrder = handelAsyncError(async (req, res, next) => {
-  // get cart with id
-  let cart = await cartModel.findById(req.params.id);
+  // Match the owner too, so nobody can order from another user's cart.
+  let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
   // create order
   let order = new orderModel({
@@ -56,8 +56,8 @@ let getAllOrders = handelAsyncError(async (req, res, next) => {
 
 // create CheckOut Order
 let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
-  // get cart with id
-  let cart = await cartModel.findById(req.params.id);
+  // Match the owner too, so nobody can pay for another user's cart.
+  let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
   //   create checkOut
   let success_url = `${req.protocol}://${req.get("host")}/allOrder`;
