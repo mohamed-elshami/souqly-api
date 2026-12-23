@@ -1,0 +1,15 @@
+meta {
+  name: Get all reviews
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/reviews
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.body.data?.[0]?._id) bru.setEnvVar("reviewId", res.body.data?.[0]?._id);
+}

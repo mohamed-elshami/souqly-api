@@ -1,0 +1,18 @@
+meta {
+  name: Update review
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/reviews/{{reviewId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "comment": "Still good",
+    "rating": 4
+  }
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Get brand
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/brands/{{brandId}}
+  body: none
+  auth: inherit
+}

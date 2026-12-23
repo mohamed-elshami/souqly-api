@@ -1,0 +1,11 @@
+meta {
+  name: Get my orders
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/order/user
+  body: none
+  auth: inherit
+}

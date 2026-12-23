@@ -1,0 +1,11 @@
+meta {
+  name: Delete address
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/address/{{addressId}}
+  body: none
+  auth: inherit
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Get product
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products/{{productId}}
+  body: none
+  auth: inherit
+}

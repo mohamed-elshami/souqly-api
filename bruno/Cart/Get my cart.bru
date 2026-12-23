@@ -1,0 +1,16 @@
+meta {
+  name: Get my cart
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/cart
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.body.cart?._id) bru.setEnvVar("cartId", res.body.cart?._id);
+  if (res.body.cart?.cartItems?.[0]?._id) bru.setEnvVar("cartItemId", res.body.cart?.cartItems?.[0]?._id);
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Create coupon
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/coupon
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "coupon": "SOUQLY20",
+    "discount": 20,
+    "expiries": "2027/12/31"
+  }
+}
+
+script:post-response {
+  if (res.body.coupon?._id) bru.setEnvVar("couponId", res.body.coupon?._id);
+}

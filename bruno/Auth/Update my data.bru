@@ -1,0 +1,18 @@
+meta {
+  name: Update my data
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/v1/auth/updateData
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Souqly User",
+    "age": 26
+  }
+}

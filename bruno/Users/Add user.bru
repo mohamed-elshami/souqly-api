@@ -1,0 +1,27 @@
+meta {
+  name: Add user
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "New User",
+    "email": "new.user@example.com",
+    "password": "{{password}}",
+    "rePassword": "{{password}}",
+    "age": 25,
+    "phone": "01000000000",
+    "role": "user"
+  }
+}
+
+script:post-response {
+  if (res.body.newUser?._id) bru.setEnvVar("userId", res.body.newUser?._id);
+}

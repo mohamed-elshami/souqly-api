@@ -1,0 +1,21 @@
+meta {
+  name: Add subcategory
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/subCategories
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  name: Mens Clothing
+  category: {{categoryId}}
+  ~image: @file()
+}
+
+script:post-response {
+  if (res.body.data?._id) bru.setEnvVar("subCategoryId", res.body.data?._id);
+}

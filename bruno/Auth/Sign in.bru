@@ -1,0 +1,26 @@
+meta {
+  name: Sign in
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/signIn
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  if (res.body.token) bru.setEnvVar("token", res.body.token);
+}
+
+docs {
+  Saves the returned token for the other requests.
+}

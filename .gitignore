@@ -1,0 +1,6 @@
+/node_modules
+
+# Secrets: ignore every env file except the empty example
+.env
+.env.*
+!.env.example

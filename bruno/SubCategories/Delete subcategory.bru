@@ -1,0 +1,11 @@
+meta {
+  name: Delete subcategory
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/subCategories/{{subCategoryId}}
+  body: none
+  auth: inherit
+}

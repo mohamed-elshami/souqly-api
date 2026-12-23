@@ -1,0 +1,17 @@
+meta {
+  name: Update brand
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/brands/{{brandId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "OXI"
+  }
+}

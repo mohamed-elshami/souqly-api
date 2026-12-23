@@ -1,0 +1,20 @@
+meta {
+  name: Add brand
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/brands
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  name: Oxi
+  ~logo: @file()
+}
+
+script:post-response {
+  if (res.body.data?._id) bru.setEnvVar("brandId", res.body.data?._id);
+}

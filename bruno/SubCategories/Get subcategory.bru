@@ -1,0 +1,11 @@
+meta {
+  name: Get subcategory
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/subCategories/{{subCategoryId}}
+  body: none
+  auth: inherit
+}

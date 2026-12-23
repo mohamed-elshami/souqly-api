@@ -1,0 +1,20 @@
+meta {
+  name: Add category
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/categories
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  name: Electronics
+  ~image: @file()
+}
+
+script:post-response {
+  if (res.body.data?._id) bru.setEnvVar("categoryId", res.body.data?._id);
+}

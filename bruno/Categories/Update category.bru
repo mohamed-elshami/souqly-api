@@ -1,0 +1,16 @@
+meta {
+  name: Update category
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/v1/categories/{{categoryId}}
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  name: Cinema
+  ~image: @file()
+}

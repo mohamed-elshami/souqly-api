@@ -1,0 +1,20 @@
+meta {
+  name: Get all products
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products?page=1&limit=10
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  limit: 10
+}
+
+script:post-response {
+  if (res.body.data?.[0]?._id) bru.setEnvVar("productId", res.body.data?.[0]?._id);
+}

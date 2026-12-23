@@ -1,0 +1,15 @@
+meta {
+  name: Get all coupons
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/coupon
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.body.data?.[0]?._id) bru.setEnvVar("couponId", res.body.data?.[0]?._id);
+}

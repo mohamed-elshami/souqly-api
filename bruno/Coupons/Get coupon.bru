@@ -1,0 +1,11 @@
+meta {
+  name: Get coupon
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/coupon/{{couponId}}
+  body: none
+  auth: inherit
+}

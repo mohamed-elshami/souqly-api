@@ -1,0 +1,11 @@
+meta {
+  name: Delete review
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/reviews/{{reviewId}}
+  body: none
+  auth: inherit
+}

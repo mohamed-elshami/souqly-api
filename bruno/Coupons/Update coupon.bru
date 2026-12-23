@@ -1,0 +1,17 @@
+meta {
+  name: Update coupon
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/coupon/{{couponId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "discount": 25
+  }
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Delete cart
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/cart/{{cartId}}
+  body: none
+  auth: inherit
+}

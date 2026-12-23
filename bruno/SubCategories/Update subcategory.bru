@@ -1,0 +1,17 @@
+meta {
+  name: Update subcategory
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/subCategories/{{subCategoryId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Music"
+  }
+}

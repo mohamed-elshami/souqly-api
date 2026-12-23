@@ -1,0 +1,11 @@
+meta {
+  name: Remove item
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/cart/{{cartItemId}}
+  body: none
+  auth: inherit
+}

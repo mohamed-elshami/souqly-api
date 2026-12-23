@@ -1,0 +1,28 @@
+meta {
+  name: Add product
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  title: Everyday Socks
+  description: Comfortable stretch socks with a thick sole
+  price: 150
+  quantity: 100
+  discount: 10
+  category: {{categoryId}}
+  subCategory: {{subCategoryId}}
+  brand: {{brandId}}
+  ~imageCover: @file()
+  ~images: @file()
+}
+
+script:post-response {
+  if (res.body.newProduct?._id) bru.setEnvVar("productId", res.body.newProduct?._id);
+}

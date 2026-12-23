@@ -1,0 +1,18 @@
+meta {
+  name: Update product
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/products/{{productId}}
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  price: 160
+  discount: 10
+  ~imageCover: @file()
+  ~images: @file()
+}

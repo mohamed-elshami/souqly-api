@@ -1,0 +1,15 @@
+meta {
+  name: Upload my image
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/image
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  ~image: @file()
+}

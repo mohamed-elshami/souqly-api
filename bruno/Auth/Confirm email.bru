@@ -1,0 +1,11 @@
+meta {
+  name: Confirm email
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/auth/confirmEmail/{{emailToken}}
+  body: none
+  auth: inherit
+}

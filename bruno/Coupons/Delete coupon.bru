@@ -1,0 +1,11 @@
+meta {
+  name: Delete coupon
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/coupon/{{couponId}}
+  body: none
+  auth: inherit
+}
