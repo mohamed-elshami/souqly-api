@@ -24,7 +24,7 @@ Node.js, Express, MongoDB (Mongoose), JWT, Joi, Multer, Cloudinary, Nodemailer a
 
 ## Getting started
 
-You need Node.js 24, a MongoDB database, and accounts for Cloudinary, Stripe and Gmail.
+You need Node.js 26, a MongoDB database, and accounts for Cloudinary, Stripe and Gmail.
 
 ```bash
 npm install
