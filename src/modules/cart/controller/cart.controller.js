@@ -27,27 +27,26 @@ function calcDiscount(cart) {
 
 //  add to cart
 let addToCart = handelAsyncError(async (req, res, next) => {
-  req.body.user = req.user._id;
-  let { paymentPrice } = await productModel
-    .findById(req.body.product)
-    .select("paymentPrice");
-  req.body.price = paymentPrice;
-  let exist = await cartModel.findOne({ user: req.user._id });
-  if (exist) {
-    let item = exist.cartItems.find((ele) => ele.product == req.body.product);
-    if (!item) exist.cartItems.push(req.body);
-    if (item) item.quantity += 1;
-    calcPrice(exist);
-    calcDiscount(exist);
-    await exist.save();
-    res.json({ message: "success", cart: exist });
-  } else {
-    let cart = new cartModel({ user: req.user._id, cartItems: [req.body] });
-    calcPrice(cart);
-    calcDiscount(cart);
-    await cart.save();
-    res.json({ message: "success", cart });
-  }
+  // Take only the product and quantity from the client. The price is ours.
+  let { product } = req.body;
+  let quantity = Number(req.body.quantity ?? 1);
+  let found = await productModel
+    .findById(product)
+    .select("paymentPrice quantity");
+  if (!found) return next(new AppError("product not found", 404));
+  let cart =
+    (await cartModel.findOne({ user: req.user._id })) ??
+    new cartModel({ user: req.user._id, cartItems: [] });
+  let item = cart.cartItems.find((ele) => ele.product?.equals(product));
+  // Count what is already in the cart, not only what is being added.
+  if ((item?.quantity ?? 0) + quantity > found.quantity)
+    return next(new AppError("not enough stock", 400));
+  if (item) item.quantity += quantity;
+  else cart.cartItems.push({ product, quantity, price: found.paymentPrice });
+  calcPrice(cart);
+  calcDiscount(cart);
+  await cart.save();
+  res.json({ message: "success", cart });
 });
 
 // delete cart
@@ -62,13 +61,12 @@ let deleteCart = handelAsyncError(async (req, res, next) => {
 // remove cart item
 let removeCartItem = handelAsyncError(async (req, res, next) => {
   let { id } = req.params;
-  let existCart = await cartModel.findOne({ user: req.user._id });
-  if (!existCart) return next(new AppError("Cart is Empty Go Shopping", 404));
-  let cart = await cartModel.findOneAndUpdate(
-    { user: req.user._id },
-    { $pull: { cartItems: { _id: id } } },
-    { new: true }
-  );
+  let cart = await cartModel.findOne({ user: req.user._id });
+  if (!cart) return next(new AppError("Cart is Empty Go Shopping", 404));
+  // Say so when the item is not there, instead of a false success.
+  if (!cart.cartItems.id(id))
+    return next(new AppError("cart Product not exist", 404));
+  cart.cartItems.pull(id);
   calcPrice(cart);
   calcDiscount(cart);
   await cart.save();
@@ -82,7 +80,12 @@ let updateProductQuantity = handelAsyncError(async (req, res, next) => {
   if (!cart) return next(new AppError("cart not exist", 404));
   let item = cart.cartItems.find((item) => item._id == id);
   if (!item) return next(new AppError("cart Product not exist", 404));
-  item.quantity = req.body.quantity;
+  let quantity = Number(req.body.quantity);
+  let found = await productModel.findById(item.product).select("quantity");
+  if (!found) return next(new AppError("product not found", 404));
+  if (quantity > found.quantity)
+    return next(new AppError("not enough stock", 400));
+  item.quantity = quantity;
   calcPrice(cart);
   calcDiscount(cart);
   await cart.save();
