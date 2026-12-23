@@ -119,7 +119,9 @@ let updateData = handelAsyncError(async (req, res, next) => {
     return next(new AppError("You Can't Change Password from here", 403));
   if (req.body.email)
     return next(new AppError("You Can't Change Your Email", 403));
-  await userModel.findByIdAndUpdate(req.user._id, req.body);
+  // Allow-list: role, blocked and confirmEmail must never come from the client.
+  let { name, age, phone } = req.body;
+  await userModel.findByIdAndUpdate(req.user._id, { name, age, phone });
   res.json({ message: "success" });
 });
 
