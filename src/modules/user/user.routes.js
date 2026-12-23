@@ -5,6 +5,7 @@ import {
   addSchema,
   changePasswordSchema,
   idSchema,
+  updateSchema,
 } from "./controller/user.validation.js";
 import { singleUpload } from "../../utils/multer/multerUpload.js";
 import {
@@ -42,7 +43,7 @@ userRouter
   .put(
     protectedRoute,
     allowTo("admin"),
-    validation(idSchema),
+    validation(updateSchema),
     userController.updateUser
   )
   .patch(protectedRoute, allowTo("admin"),userController.blockUser);

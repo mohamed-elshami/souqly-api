@@ -20,6 +20,16 @@ let idSchema = Joi.object({
   id: Joi.string().hex().required().length(24),
 });
 
+// Validate the id together with the fields an admin may change.
+let updateSchema = idSchema.keys({
+  name: Joi.string().min(3).max(30),
+  age: Joi.number().min(18),
+  phone: Joi.string().pattern(/^[0-9]+$/),
+  role: Joi.string().valid("user", "seller", "admin"),
+  active: Joi.boolean(),
+  blocked: Joi.boolean(),
+});
+
 let changePasswordSchema = Joi.object({
   email: Joi.string()
     .required()
@@ -27,4 +37,4 @@ let changePasswordSchema = Joi.object({
   password: Joi.string().required(),
 });
 
-export { addSchema, idSchema, changePasswordSchema };
+export { addSchema, idSchema, updateSchema, changePasswordSchema };
