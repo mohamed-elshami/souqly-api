@@ -27,27 +27,21 @@ function calcDiscount(cart) {
 
 //  add to cart
 let addToCart = handelAsyncError(async (req, res, next) => {
-  req.body.user = req.user._id;
-  let { paymentPrice } = await productModel
-    .findById(req.body.product)
-    .select("paymentPrice");
-  req.body.price = paymentPrice;
-  let exist = await cartModel.findOne({ user: req.user._id });
-  if (exist) {
-    let item = exist.cartItems.find((ele) => ele.product == req.body.product);
-    if (!item) exist.cartItems.push(req.body);
-    if (item) item.quantity += 1;
-    calcPrice(exist);
-    calcDiscount(exist);
-    await exist.save();
-    res.json({ message: "success", cart: exist });
-  } else {
-    let cart = new cartModel({ user: req.user._id, cartItems: [req.body] });
-    calcPrice(cart);
-    calcDiscount(cart);
-    await cart.save();
-    res.json({ message: "success", cart });
-  }
+  // Take only the product and quantity from the client. The price is ours.
+  let { product } = req.body;
+  let quantity = Number(req.body.quantity ?? 1);
+  let found = await productModel.findById(product).select("paymentPrice");
+  if (!found) return next(new AppError("product not found", 404));
+  let cart =
+    (await cartModel.findOne({ user: req.user._id })) ??
+    new cartModel({ user: req.user._id, cartItems: [] });
+  let item = cart.cartItems.find((ele) => ele.product?.equals(product));
+  if (item) item.quantity += quantity;
+  else cart.cartItems.push({ product, quantity, price: found.paymentPrice });
+  calcPrice(cart);
+  calcDiscount(cart);
+  await cart.save();
+  res.json({ message: "success", cart });
 });
 
 // delete cart
