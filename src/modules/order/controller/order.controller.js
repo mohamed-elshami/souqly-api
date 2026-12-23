@@ -11,11 +11,27 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const nanoid = customAlphabet("123456789", 10);
 
+// Returns why a cart cannot become an order, or nothing when it can.
+let findCartProblem = async (cart) => {
+  if (!cart.cartItems.length) return "cart is empty";
+  for (let item of cart.cartItems) {
+    // Never trust a stored quantity: it came from the client.
+    if (!Number.isInteger(item.quantity) || item.quantity < 1)
+      return "cart has an invalid quantity";
+    let product = await productModel.findById(item.product).select("quantity");
+    if (!product) return "a product in your cart no longer exists";
+    if (item.quantity > product.quantity)
+      return "not enough stock for a product in your cart";
+  }
+};
+
 // create cash order
 let createCashOrder = handelAsyncError(async (req, res, next) => {
   // Match the owner too, so nobody can order from another user's cart.
   let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
+  let problem = await findCartProblem(cart);
+  if (problem) return next(new AppError(problem, 400));
   // create order
   let order = new orderModel({
     user: req.user._id,
@@ -59,6 +75,9 @@ let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
   // Match the owner too, so nobody can pay for another user's cart.
   let cart = await cartModel.findOne({ _id: req.params.id, user: req.user._id });
   if (!cart) return next(new AppError("cart not found", 404));
+  // Check before payment, so nobody pays for what cannot be ordered.
+  let problem = await findCartProblem(cart);
+  if (problem) return next(new AppError(problem, 400));
   //   create checkOut
   let success_url = `${req.protocol}://${req.get("host")}/allOrder`;
   let cancel_url = `${req.protocol}://${req.get("host")}/cart`;
