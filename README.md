@@ -2,6 +2,13 @@
 
 REST API for Souqly, an online store: products, categories, carts, orders, coupons, reviews and Stripe payments.
 
+## Admin dashboard
+
+A separate web app for managing the data in this API.
+
+- Repository: [mohamed-elshami/souqly-dashboard](https://github.com/mohamed-elshami/souqly-dashboard)
+- Live demo: [souqly-dashboard.vercel.app](https://souqly-dashboard.vercel.app/)
+
 ## Features
 
 - Sign up with email confirmation, sign in, password reset
