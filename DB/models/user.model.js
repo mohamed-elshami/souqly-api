@@ -14,9 +14,11 @@ let userSchema = new Schema(
       unique: [true, "Email is Already Register"],
       required: true,
     },
+    // Secrets are left out of queries unless asked for with .select("+field").
     password: {
       type: String,
       required: true,
+      select: false,
     },
     age: {
       type: Number,
@@ -58,7 +60,7 @@ let userSchema = new Schema(
       },
     ],
     changePasswordAt: Date,
-    resetCode: String,
+    resetCode: { type: String, select: false },
   },
   {
     timestamps: true,
@@ -66,7 +68,10 @@ let userSchema = new Schema(
 );
 
 userSchema.pre("save", function () {
-  this.password = bcrybt.hashSync(this.password, 7);
+  // Hash only a new or changed password, never an existing hash.
+  if (this.isModified("password")) {
+    this.password = bcrybt.hashSync(this.password, 7);
+  }
 });
 
 userSchema.pre("findOneAndUpdate", function () {
@@ -74,10 +79,6 @@ userSchema.pre("findOneAndUpdate", function () {
     this._update.password = bcrybt.hashSync(this._update.password, 7);
   }
 });
-userSchema.post("find", function () {
-  this.password = null;
-});
-
 let userModel = model("user", userSchema);
 
 export default userModel;

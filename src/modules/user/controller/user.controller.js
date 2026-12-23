@@ -23,6 +23,8 @@ let addUser = handelAsyncError(async (req, res, next) => {
   if (isExist) return next(new AppError("Email is already Exist", 409));
   let newUser = new userModel(req.body);
   await newUser.save();
+  // Do not send the password hash back.
+  newUser.password = undefined;
   res.json({ message: "success", newUser }).status(201);
 });
 

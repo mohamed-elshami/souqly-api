@@ -10,7 +10,7 @@ import { uploadOne } from "../../../utils/cloudinary/fileUploader.js";
 // sign in
 let signIn = handelAsyncError(async (req, res, next) => {
   let { email, password } = req.body;
-  let exist = await userModel.findOne({ email });
+  let exist = await userModel.findOne({ email }).select("+password");
   //  check if user found
   if (!exist) return next(new AppError("you have to register first", 401));
   //  check if user password matched
@@ -89,7 +89,7 @@ let forgotPassword = handelAsyncError(async (req, res, next) => {
 // reset password with the code reset
 let resetPassword = handelAsyncError(async (req, res, next) => {
   let { email, password, resetCode } = req.body;
-  let finded = await userModel.findOne({ email });
+  let finded = await userModel.findOne({ email }).select("+resetCode");
   if (!finded)
     return next(new AppError("User is Not Exist please sign up", 404));
   if (finded.resetCode !== resetCode)
@@ -103,7 +103,8 @@ let resetPassword = handelAsyncError(async (req, res, next) => {
 
 // update password
 let updatePassword = handelAsyncError(async (req, res, next) => {
-  let match = bcrypt.compareSync(req.body.currentPassword, req.user.password);
+  let { password } = await userModel.findById(req.user._id).select("+password");
+  let match = bcrypt.compareSync(req.body.currentPassword, password);
   if (!match) return next(new AppError("Current Password Invalid", 400));
   await userModel.findOneAndUpdate(
     { _id: req.user._id },

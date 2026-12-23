@@ -47,7 +47,15 @@ export default class ApiFeature {
 
   fields() {
     if (this.query.fields) {
-      let selected = this.query.fields.split(",").join(" ");
+      // ?fields= must never bring back fields marked select: false.
+      let selected = this.query.fields
+        .split(",")
+        .map((field) => field.trim())
+        .filter((field) => {
+          let path = this.model.model.schema.path(field.replace(/^[+-]/, ""));
+          return path?.options.select !== false;
+        })
+        .join(" ");
       this.model.select(selected);
     }
     return this;
