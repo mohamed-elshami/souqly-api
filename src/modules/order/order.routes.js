@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { protectedRoute } from "../../utils/middleware/protected.routes.js";
+import {
+  allowTo,
+  protectedRoute,
+} from "../../utils/middleware/protected.routes.js";
 import {
   createCashOrder,
   createCheckOutOrder,
@@ -9,7 +12,8 @@ import {
 
 let orderRouter = Router();
 
-orderRouter.get("/", getAllOrders);
+// Admin only: this lists every customer's address, phone and purchases.
+orderRouter.get("/", protectedRoute, allowTo("admin"), getAllOrders);
 orderRouter.get("/user", protectedRoute, getUserOrders);
 orderRouter.post("/:id", protectedRoute, createCashOrder);
 orderRouter.post("/checkout-session/:id", protectedRoute, createCheckOutOrder);
