@@ -61,13 +61,12 @@ let deleteCart = handelAsyncError(async (req, res, next) => {
 // remove cart item
 let removeCartItem = handelAsyncError(async (req, res, next) => {
   let { id } = req.params;
-  let existCart = await cartModel.findOne({ user: req.user._id });
-  if (!existCart) return next(new AppError("Cart is Empty Go Shopping", 404));
-  let cart = await cartModel.findOneAndUpdate(
-    { user: req.user._id },
-    { $pull: { cartItems: { _id: id } } },
-    { new: true }
-  );
+  let cart = await cartModel.findOne({ user: req.user._id });
+  if (!cart) return next(new AppError("Cart is Empty Go Shopping", 404));
+  // Say so when the item is not there, instead of a false success.
+  if (!cart.cartItems.id(id))
+    return next(new AppError("cart Product not exist", 404));
+  cart.cartItems.pull(id);
   calcPrice(cart);
   calcDiscount(cart);
   await cart.save();
