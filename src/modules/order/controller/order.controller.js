@@ -81,6 +81,8 @@ let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
   //   create checkOut
   let success_url = `${req.protocol}://${req.get("host")}/allOrder`;
   let cancel_url = `${req.protocol}://${req.get("host")}/cart`;
+  // Stripe metadata only holds text, so send each address part on its own.
+  let { city = "", street = "", phone = "" } = req.body.shippingAddress || {};
   let session = await stripe.checkout.sessions.create({
     line_items: [
       {
@@ -99,7 +101,7 @@ let createCheckOutOrder = handelAsyncError(async (req, res, next) => {
     cancel_url,
     customer_email: req.user.email,
     client_reference_id: req.params.id,
-    metadata: req.body,
+    metadata: { city, street, phone },
   });
   res.json({ message: "success", session });
 });
@@ -129,10 +131,11 @@ let onlineOrder = handelAsyncError(async (req, res, next) => {
       email: checkoutSessionCompleted.customer_email,
     });
     // create order
+    let { city, street, phone } = checkoutSessionCompleted.metadata;
     let order = new orderModel({
       user: user._id,
       cartItems: cart.cartItems,
-      shippingAddress: checkoutSessionCompleted.metadata.shippingAddress,
+      shippingAddress: { city, street, phone },
       totalPrice: cart.tPAD,
       paymentMethod: "card",
       isPaid: true,
