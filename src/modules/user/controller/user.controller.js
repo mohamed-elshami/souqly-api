@@ -66,14 +66,13 @@ let blockUser = handelAsyncError(async (req, res, next) => {
 
 // image upload
 let imageUpload = handelAsyncError(async (req, res, next) => {
-  let image;
-  if (req.user.image && req.file) {
-    await destroyOne(req.user.image.public_id);
-  }
-  if (req.file) {
-    image = await uploadOne(req.file, "users/" + req.user.name);
-  }
+  if (!req.file) return next(new AppError("image is required", 400));
+  // Upload the new image first, so a failed upload keeps the old one.
+  let image = await uploadOne(req.file, "users/" + req.user.name);
   await userModel.findByIdAndUpdate(req.user._id, { image });
+  if (req.user.image) await destroyOne(req.user.image.public_id);
+  // Always answer the request.
+  res.json({ message: "success", image });
 });
 
 // export Methods
