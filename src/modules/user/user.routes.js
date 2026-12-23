@@ -25,6 +25,15 @@ userRouter
     userController.addUser
   )
 
+// Must stay above "/:id", which would otherwise catch this path.
+userRouter.patch(
+  "/changePassword",
+  protectedRoute,
+  allowTo("admin"),
+  validation(changePasswordSchema),
+  userController.changePassword
+);
+
 userRouter
   .route("/:id")
   // Admin only: this returns another user's personal data.
@@ -47,14 +56,6 @@ userRouter
     userController.updateUser
   )
   .patch(protectedRoute, allowTo("admin"),userController.blockUser);
-
-userRouter.patch(
-  "/changePassword",
-  protectedRoute,
-  allowTo("admin"),
-  validation(changePasswordSchema),
-  userController.changePassword
-);
 
 userRouter.post("/image",protectedRoute,  singleUpload("image"),userController.imageUpload)
 
